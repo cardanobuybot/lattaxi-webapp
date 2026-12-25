@@ -111,7 +111,6 @@ function PayForm({ rideId, amountCents, onBeforeConfirm, onSuccess, onError }: F
           options={{
             layout: 'tabs',
             wallets: { applePay: 'never', googlePay: 'never' },
-            fields: { billingDetails: { address: { country: 'never', postalCode: 'never' } } },
           }}
         />
         {localError && (
