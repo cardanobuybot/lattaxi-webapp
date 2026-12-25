@@ -1,4 +1,4 @@
-const API = import.meta.env.VITE_API_URL ?? 'https://api.telegramtaxi.eu';
+const API = 'https://api.telegramtaxi.eu';
 
 export type Category = 'economy' | 'comfort' | 'xl';
 
