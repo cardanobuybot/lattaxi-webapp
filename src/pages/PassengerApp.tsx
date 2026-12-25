@@ -659,6 +659,7 @@ export default function PassengerApp({ userId }: Props) {
             driverMarker={rideStatus?.driver_location ?? null}
             routePolyline={
               step === 'confirm' || step === 'payment' || step === 'searching'
+                || (step === 'home' && !pickingMode && !!pickup && !!dropoff)
                 ? quote?.encodedPolyline ?? null
                 : null
             }
@@ -766,7 +767,7 @@ export default function PassengerApp({ userId }: Props) {
       {!pickingMode && (
       <div
         ref={bottomSheetRef}
-        className={`absolute bottom-0 left-0 right-0 z-10 bg-[#1a1d27] rounded-t-3xl overflow-y-auto ${step === 'history' ? 'top-0 rounded-t-none' : 'max-h-[72vh]'}`}
+        className={`absolute bottom-0 left-0 right-0 z-10 bg-[#1a1d27] rounded-t-3xl overflow-y-auto ${step === 'history' ? 'top-0 rounded-t-none' : step === 'confirm' ? 'max-h-[60vh]' : 'max-h-[72vh]'}`}
       >
 
         {/* drag handle */}
@@ -887,7 +888,7 @@ export default function PassengerApp({ userId }: Props) {
 
         {/* ════ CONFIRM / CATEGORY ════ */}
         {step === 'confirm' && (
-          <div className="px-4 pb-6 space-y-4">
+          <div className="px-4 space-y-4">
 
             {/* route summary */}
             <div className="flex items-center justify-between py-1">
@@ -957,7 +958,7 @@ export default function PassengerApp({ userId }: Props) {
                       key={cat.id}
                       type="button"
                       onClick={() => { setCategory(cat.id); haptic('light'); }}
-                      className={`w-full flex items-center gap-4 px-4 py-4 rounded-2xl border-2 transition-all ${
+                      className={`w-full flex items-center gap-4 px-4 py-3 rounded-2xl border-2 transition-all ${
                         sel
                           ? 'bg-[#FFCC00] border-[#FFCC00] text-[#0f1117]'
                           : 'bg-[#252836] border-transparent text-white active:bg-[#2f3347]'
@@ -999,13 +1000,16 @@ export default function PassengerApp({ userId }: Props) {
               </div>
             )}
 
-            <button
-              onClick={handleBook}
-              disabled={booking || !quote}
-              className="w-full bg-[#FFCC00] active:brightness-90 disabled:opacity-50 text-[#0f1117] font-bold py-4 rounded-2xl text-base shadow-lg shadow-yellow-500/20"
-            >
-              {booking ? 'Rezervē...' : `Pasūtīt ${CATS.find(c => c.id === category)?.label}`}
-            </button>
+            {/* sticky so the order button is always visible without scrolling the sheet */}
+            <div className="sticky bottom-0 -mx-4 px-4 pt-3 pb-4 bg-[#1a1d27] border-t border-[#ffffff0f]">
+              <button
+                onClick={handleBook}
+                disabled={booking || !quote}
+                className="w-full bg-[#FFCC00] active:brightness-90 disabled:opacity-50 text-[#0f1117] font-bold py-4 rounded-2xl text-base shadow-lg shadow-yellow-500/20"
+              >
+                {booking ? 'Rezervē...' : quote ? `Pasūtīt ${CATS.find(c => c.id === category)?.label} · €${quote.prices[category].toFixed(2)}` : 'Aprēķina cenu...'}
+              </button>
+            </div>
           </div>
         )}
 
