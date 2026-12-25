@@ -88,6 +88,8 @@ export default function PassengerApp({ userId }: Props) {
   const [quote,   setQuote]       = useState<QuoteResult | null>(null);
   const [loadingQuote, setLoadingQ] = useState(false);
   const [category, setCategory]   = useState<Category>('economy');
+  // The order button appears only after the passenger actively picks a tariff.
+  const [categoryChosen, setCategoryChosen] = useState(false);
   const [ride,    setRide]        = useState<Ride | null>(null);
   const [rideStatus, setRS]       = useState<RideStatus | null>(null);
   const [booking, setBooking]     = useState(false);
@@ -294,6 +296,7 @@ export default function PassengerApp({ userId }: Props) {
     let stale = false;
     setLoadingQ(true);
     setQuote(null);
+    setCategoryChosen(false);
     setQuoteError(false);
     getQuote(pickup, dropoff)
       .then(r => {
@@ -500,7 +503,7 @@ export default function PassengerApp({ userId }: Props) {
   }
 
   async function handleBook() {
-    if (!pickup || !dropoff) return;
+    if (!pickup || !dropoff || !categoryChosen) return;
     setBooking(true);
     setBookError(null);
     // Full payment-state reset so a new order never shows the previous
@@ -767,7 +770,7 @@ export default function PassengerApp({ userId }: Props) {
       {!pickingMode && (
       <div
         ref={bottomSheetRef}
-        className={`absolute bottom-0 left-0 right-0 z-10 bg-[#1a1d27] rounded-t-3xl overflow-y-auto ${step === 'history' ? 'top-0 rounded-t-none' : step === 'confirm' ? 'max-h-[60vh]' : 'max-h-[72vh]'}`}
+        className={`absolute bottom-0 left-0 right-0 z-10 bg-[#1a1d27] rounded-t-3xl overflow-y-auto ${step === 'history' ? 'top-0 rounded-t-none' : step === 'confirm' ? 'max-h-[64vh]' : 'max-h-[72vh]'}`}
       >
 
         {/* drag handle */}
@@ -952,12 +955,12 @@ export default function PassengerApp({ userId }: Props) {
             {quote && (
               <div className="space-y-2">
                 {CATS.map(cat => {
-                  const sel = category === cat.id;
+                  const sel = categoryChosen && category === cat.id;
                   return (
                     <button
                       key={cat.id}
                       type="button"
-                      onClick={() => { setCategory(cat.id); haptic('light'); }}
+                      onClick={() => { setCategory(cat.id); setCategoryChosen(true); haptic('light'); }}
                       className={`w-full flex items-center gap-4 px-4 py-3 rounded-2xl border-2 transition-all ${
                         sel
                           ? 'bg-[#FFCC00] border-[#FFCC00] text-[#0f1117]'
@@ -1000,16 +1003,21 @@ export default function PassengerApp({ userId }: Props) {
               </div>
             )}
 
-            {/* sticky so the order button is always visible without scrolling the sheet */}
-            <div className="sticky bottom-0 -mx-4 px-4 pt-3 pb-4 bg-[#1a1d27] border-t border-[#ffffff0f]">
-              <button
-                onClick={handleBook}
-                disabled={booking || !quote}
-                className="w-full bg-[#FFCC00] active:brightness-90 disabled:opacity-50 text-[#0f1117] font-bold py-4 rounded-2xl text-base shadow-lg shadow-yellow-500/20"
-              >
-                {booking ? 'Rezervē...' : quote ? `Pasūtīt ${CATS.find(c => c.id === category)?.label} · €${quote.prices[category].toFixed(2)}` : 'Aprēķina cenu...'}
-              </button>
-            </div>
+            {/* appears only after a tariff is picked; sticky so it never needs scrolling */}
+            {categoryChosen && quote && (
+              <div className="sticky bottom-0 -mx-4 px-4 pt-3 pb-4 bg-[#1a1d27] border-t border-[#ffffff0f]">
+                <button
+                  onClick={handleBook}
+                  disabled={booking}
+                  className="w-full bg-[#FFCC00] active:brightness-90 disabled:opacity-50 text-[#0f1117] font-bold py-4 rounded-2xl text-base shadow-lg shadow-yellow-500/20"
+                >
+                  {booking ? 'Rezervē...' : `Apstiprināt ${CATS.find(c => c.id === category)?.label} · €${quote.prices[category].toFixed(2)}`}
+                </button>
+              </div>
+            )}
+            {!categoryChosen && quote && (
+              <p className="text-center text-slate-500 text-xs pb-4">Izvēlieties tarifu, lai turpinātu</p>
+            )}
           </div>
         )}
 
