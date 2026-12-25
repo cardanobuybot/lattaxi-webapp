@@ -88,7 +88,7 @@ class DriverErrorBoundary extends Component<{ children: ReactNode }, EBState> {
   }
 }
 
-const API = import.meta.env.VITE_API_URL ?? 'https://api.lattaxi.lv';
+const API = import.meta.env.VITE_API_URL ?? 'https://api.telegramtaxi.eu';
 
 interface Props { telegramId: number; userName: string }
 type DriverStep = 'register' | 'dashboard' | 'offer' | 'active' | 'history' | 'earnings' | 'pending' | 'rejected';

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 
-const API = 'https://api.lattaxi.lv';
+const API = 'https://api.telegramtaxi.eu';
 
 function getTgInitData(): string | null {
   return window.Telegram?.WebApp?.initData || null;
