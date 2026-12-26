@@ -173,6 +173,7 @@ function DriverAppInner({ telegramId, userName }: Props) {
   const [carColor, setCarColor]   = useState('');
   const [carNumber, setCarNumber] = useState('');
   const [driverName, setDriverName] = useState('');
+  const [driverDbId, setDriverDbId] = useState<number | null>(null);
   const [offer, setOffer]         = useState<OfferData | null>(null);
   const [activeRideId, setActiveRideId] = useState<number | null>(null);
   const [rideStatus, setRideStatus]     = useState<string>('');
@@ -266,6 +267,31 @@ function DriverAppInner({ telegramId, userName }: Props) {
     return () => clearInterval(iv);
   }, [online, step, telegramId]);
 
+  // Resume an already-assigned ride (e.g. accepted via the bot buttons) so the panel shows
+  // the active-ride card with Ieradies / Sākt / Pabeigt instead of "waiting for orders".
+  useEffect(() => {
+    if (step !== 'dashboard' || !driverDbId) return;
+    let cancelled = false;
+    async function resume() {
+      try {
+        const r = await fetch(`${API}/rides/active/driver?driver_id=${driverDbId}`, { headers: authHeaders() });
+        if (!r.ok) return;
+        const data = await r.json();
+        const ride = data && data.ok ? data.ride : null;
+        if (cancelled || !ride || !ride.id) return;
+        if (!['driver_assigned', 'driver_arrived', 'trip_started'].includes(ride.status)) return;
+        setActiveRideId(ride.id);
+        setRideStatus(ride.status);
+        setActivePickup({ lat: Number(ride.pickup_lat), lng: Number(ride.pickup_lng), address: ride.pickup_address || '' });
+        setActiveDropoff({ lat: Number(ride.dropoff_lat), lng: Number(ride.dropoff_lng), address: ride.dropoff_address || '' });
+        setStep('active');
+      } catch { /* ignore */ }
+    }
+    resume();
+    const iv = setInterval(resume, 3000);
+    return () => { cancelled = true; clearInterval(iv); };
+  }, [step, driverDbId]);
+
   useEffect(() => {
     if (!activeRideId || step !== 'active') return;
     const iv = setInterval(async () => {
@@ -298,6 +324,7 @@ function DriverAppInner({ telegramId, userName }: Props) {
     setCarColor((driver.car_color as string) || '');
     setCarNumber((driver.car_number as string) || '');
     setDriverName((driver.name as string) || '');
+    if (typeof driver.id === 'number') setDriverDbId(driver.id);
     setCategory((driver.category as Category) || 'economy');
     if (typeof driver.is_online === 'boolean') setOnline(driver.is_online);
   }
@@ -659,7 +686,7 @@ function DriverAppInner({ telegramId, userName }: Props) {
         </div>
       )}
 
-      {/* ═���══ OFFER ════ */}
+      {/* ════ OFFER ════ */}
       {step === 'offer' && offer && (
         <div className="flex-1 flex flex-col">
           <MapPicker height="42vh" pickupMarker={{ lat: offer.pickupLat, lng: offer.pickupLng }} interactive={false} />
@@ -746,7 +773,7 @@ function DriverAppInner({ telegramId, userName }: Props) {
         </div>
       )}
 
-      {/* ��═══ ACTIVE RIDE ════ */}
+      {/* ════ ACTIVE RIDE ════ */}
       {step === 'active' && (
         <div className="flex-1 flex flex-col">
           <MapPicker height="42vh" interactive={false} center={driverPos ?? undefined} pickupMarker={driverPos} />
@@ -847,7 +874,7 @@ function DriverAppInner({ telegramId, userName }: Props) {
                   disabled={rideStatus === 'driver_arrived' || rideStatus === 'trip_started'}
                   className="bg-blue-500/15 active:bg-blue-500/25 border border-blue-500/30 disabled:opacity-30 text-blue-300 font-bold py-4 rounded-2xl text-sm"
                 >
-                  ��� Ieradies
+                  📍 Ieradies
                 </button>
                 <button
                   type="button"
@@ -855,7 +882,7 @@ function DriverAppInner({ telegramId, userName }: Props) {
                   disabled={rideStatus !== 'driver_arrived'}
                   className="bg-green-500/15 active:bg-green-500/25 border border-green-500/30 disabled:opacity-30 text-green-300 font-bold py-4 rounded-2xl text-sm"
                 >
-                  ▶�� Sākt
+                  ▶️ Sākt
                 </button>
               </div>
               <button
